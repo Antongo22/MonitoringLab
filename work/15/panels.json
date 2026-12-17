@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Ответы",
+    "type": "timeseries",
+    "expr": "sum(campus_requests_total)",
+    "unit": "short"
+  },
+  {
+    "title": "Память",
+    "type": "timeseries",
+    "expr": "node_memory_MemTotal_bytes",
+    "unit": "short"
+  }
+]

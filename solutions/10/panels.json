@@ -1,0 +1,8 @@
+[
+  {
+    "title": "Память портала",
+    "type": "timeseries",
+    "expr": "campus_memory_bytes{job=\"portal\",container=\"portal\"} / 1024 / 1024",
+    "unit": "mbytes"
+  }
+]

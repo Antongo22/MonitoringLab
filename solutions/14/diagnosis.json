@@ -1,0 +1,5 @@
+{
+  "path": "/schedule",
+  "status": 503,
+  "reason": "database timeout"
+}

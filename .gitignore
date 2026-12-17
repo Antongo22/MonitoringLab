@@ -1,0 +1,9 @@
+.state/
+sandbox/
+__pycache__/
+.DS_Store
+web/node_modules/
+.env
+*.key
+*.pem
+*.crt

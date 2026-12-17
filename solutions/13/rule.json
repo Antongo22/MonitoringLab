@@ -1,0 +1,8 @@
+{
+  "alert": "ScheduleErrors",
+  "expr": "sum(rate(campus_requests_total{job=\"portal\",status=\"503\"}[30s])) > 0",
+  "for": "4s",
+  "labels": {
+    "severity": "warning"
+  }
+}

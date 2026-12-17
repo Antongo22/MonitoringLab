@@ -1,0 +1,8 @@
+[
+  {
+    "title": "Ответы",
+    "type": "stat",
+    "expr": "campus_requests_total{job=\"portal\"}",
+    "unit": "short"
+  }
+]

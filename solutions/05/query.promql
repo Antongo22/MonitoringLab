@@ -1,0 +1,1 @@
+sum by (status) (rate(campus_requests_total{job="portal"}[30s]))

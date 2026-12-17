@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -eu
+cd "$(dirname "$0")"
+for py in python3.14 python3.13 python3; do
+  if "$py" -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
+    case "${1:-}" in
+      web) shift; exec "$py" tools/webapp.py "$@" ;;
+      stop) shift; exec "$py" tools/webapp.py --stop "$@" ;;
+    esac
+    exec "$py" tools/lab.py "$@"
+  fi
+done
+echo 'Установи Python 3.10 или новее.' >&2
+exit 1

@@ -1,0 +1,1 @@
+sum(campus_requests_total{job="portal"})

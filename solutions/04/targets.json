@@ -1,0 +1,10 @@
+[
+  {
+    "targets": [
+      "node:9100"
+    ],
+    "labels": {
+      "role": "linux"
+    }
+  }
+]

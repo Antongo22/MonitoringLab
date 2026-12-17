@@ -1,0 +1,3 @@
+count(node_cpu_seconds_total{job="node",mode="idle"})
+node_memory_MemTotal_bytes{job="node"} / 1024 / 1024 / 1024
+sum(node_disk_reads_completed_total{job="node"})

@@ -1,0 +1,5 @@
+{
+  "type": "loki",
+  "url": "http://localhost:9090",
+  "access": "proxy"
+}

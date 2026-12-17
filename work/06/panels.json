@@ -1,0 +1,8 @@
+[
+  {
+    "title": "Портал",
+    "type": "timeseries",
+    "expr": "up",
+    "unit": "short"
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "title": "Доступность портала",
+    "type": "stat",
+    "expr": "up{job=\"portal\"}",
+    "unit": "short"
+  }
+]

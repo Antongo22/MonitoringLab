@@ -1,0 +1,10 @@
+[
+  {
+    "targets": [
+      "portal:8080"
+    ],
+    "labels": {
+      "role": "demo"
+    }
+  }
+]

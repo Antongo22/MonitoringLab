@@ -1,0 +1,8 @@
+[
+  {
+    "title": "Память",
+    "type": "timeseries",
+    "expr": "node_memory_MemTotal_bytes",
+    "unit": "short"
+  }
+]

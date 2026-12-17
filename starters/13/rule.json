@@ -1,0 +1,8 @@
+{
+  "alert": "ScheduleErrors",
+  "expr": "up{job=\"portal\"} == 0",
+  "for": "0s",
+  "labels": {
+    "severity": "warning"
+  }
+}

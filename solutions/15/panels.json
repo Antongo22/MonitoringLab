@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Ответы по кодам",
+    "type": "timeseries",
+    "expr": "sum by (status) (rate(campus_requests_total{job=\"portal\"}[30s]))",
+    "unit": "reqps"
+  },
+  {
+    "title": "Память портала",
+    "type": "timeseries",
+    "expr": "campus_memory_bytes{job=\"portal\",container=\"portal\"} / 1024 / 1024",
+    "unit": "mbytes"
+  }
+]

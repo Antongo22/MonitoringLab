@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Доступность портала",
+    "type": "stat",
+    "expr": "up{job=\"portal\"}",
+    "unit": "short"
+  },
+  {
+    "title": "Память узла",
+    "type": "timeseries",
+    "expr": "node_memory_MemTotal_bytes",
+    "unit": "short"
+  }
+]

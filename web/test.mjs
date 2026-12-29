@@ -55,7 +55,10 @@ try {
   await delay(10)
   assert.equal($('num').textContent,'Урок '+String(i+1).padStart(2,'0'))
   assert.equal(d.querySelectorAll('.steps li').length,3)
-  assert.ok($('docExample')&&$('docMistake'))
+  assert.ok($('docExample')&&$('docMistake')&&$('syntax')&&$('experiment'))
+  $('basics').click()
+  assert.match($('reading').textContent,/Минимальный пример/)
+  $('tabs').children[0].click()
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
    assert.equal($('fileTabs').querySelector('.active').title,name)

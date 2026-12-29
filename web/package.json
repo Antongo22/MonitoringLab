@@ -4,8 +4,9 @@
   "private": true,
   "scripts": {
     "build": "esbuild src/app.js --bundle --minify --outfile=dist/app.js --loader:.woff2=file --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
-    "test": "node test.mjs && node test-docs.mjs",
-    "lessons": "node lessons.mjs"
+    "test": "node test-materials.mjs && node test.mjs && node test-docs.mjs",
+    "lessons": "node lessons.mjs",
+    "screen": "node test-screen.mjs"
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.2",
@@ -21,6 +22,7 @@
     "markdown-it": "^15.1.0"
   },
   "devDependencies": {
-    "jsdom": "^29.1.1"
+    "jsdom": "^29.1.1",
+    "playwright-core": "^1.66.1"
   }
 }

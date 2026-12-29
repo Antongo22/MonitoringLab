@@ -1,6 +1,6 @@
 import './style.css'
 import {setupDocs} from './docs'
-import {course} from './course'
+import {course,practice} from './course'
 import MarkdownIt from 'markdown-it'
 import {EditorState} from '@codemirror/state'
 import {EditorView,keymap,lineNumbers,highlightActiveLine,highlightActiveLineGutter,drawSelection} from '@codemirror/view'
@@ -74,7 +74,7 @@ function enhance(el){
   const href=a.getAttribute('href')
   a.onclick=async e=>{
    e.preventDefault()
-   if(href.startsWith('https://')){window.open(href,'_blank','noopener');return}
+   if(href.startsWith('https://')||href==='http://127.0.0.1:19098/query'){window.open(href,'_blank','noopener');return}
    if(href.includes('work/')){
     const name=Object.keys(lab.files).find(name=>href.endsWith('/'+name))
     if(name){close();switchFile(name);return}
@@ -161,21 +161,38 @@ function renderNav(){
 function renderReading(){
  const [title,mins,summary,steps,expected,tip]=course[n-1]
  const [text,hint]=lab.text.split('## Подсказка')
- const theory=text.split('## Проверь себя')[0].split('\n').slice(6).join('\n')
+ const theory=text.split('## Теория')[1].split('## Входные данные')[0]
+ const task=practice[n-1]
  const labels=['Задание','Теория','Подсказка']
  html('tabs',labels.map((l,i)=>`<button class="${tab===i?'on':''}">${icon([ListChecks,BookOpen,Lightbulb][i],17)}${l}</button>`).join(''))
  Array.from($('tabs').children).forEach((btn,i)=>btn.onclick=()=>{tab=i;renderReading()})
  if(tab===0){
   html('reading',`<p class="summary">${md.renderInline(summary)}</p>
     <div class="lesson-links">
-     <button id="docExample" class="secondary">${icon(BookOpenText,16)}Пример по шагам</button>
+     <button id="basics" class="secondary">${icon(BookOpen,16)}С нуля</button>
+     <button id="syntax">Разбор синтаксиса</button>
+     <button id="experiment">Опыт</button>
+     <button id="docExample">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
     </div>
+    <details><summary>Как читать пример</summary>
+     <p>Если встречаешь тему впервые, открой «С нуля». Для запроса ищи результат в терминале. Для файла настроек сравни структуру примера с заготовкой. Вставлять команды терминала в файл не нужно.</p>
+    </details>
+    <h2>Входные данные</h2>
+    <p>${esc(task.input)}</p>
+    <details><summary>Что передаёт тренажёр</summary>
+     <p>Открой файлы урока в редакторе. Стенд читает все вкладки из work/${num(n)}. Дополнительные параметры, переменные и файлы не нужны.</p>
+     ${Object.entries(lab.original).map(([name,value])=>'<h3>'+esc(name)+'</h3>'+codebox(value)).join('')}
+    </details>
     <h2>Что нужно сделать</h2>
     <ol class="steps">${steps.map(step=>`<li>${md.renderInline(step)}</li>`).join('')}</ol>
     <h2>Ожидаемый результат</h2>
     ${codebox(expected)}
+    <h2>Как проверить результат</h2><p>${esc(task.verify)}</p>
     <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
+  click('basics',()=>{tab=1;renderReading()})
+  click('syntax',()=>docs.example(n,3))
+  click('experiment',()=>docs.example(n,6))
   click('docExample',()=>docs.example(n,4))
   click('docMistake',()=>docs.example(n,5))
  }else if(tab===1)html('reading',md.render(theory))

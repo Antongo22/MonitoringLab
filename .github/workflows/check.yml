@@ -1,0 +1,41 @@
+name: MonitoringLab
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  materials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Rebuild lessons and verify browser interactions
+        working-directory: web
+        run: |
+          npm ci
+          npm run lessons
+          npm run build
+          npm test
+          git diff --exit-code -- ../lessons dist
+      - name: Check both presentations at 1280x720
+        working-directory: web
+        run: npm run screen
+  practice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Run examples, starters, demos and grading on a fresh stack
+        run: |
+          ./lab pull
+          python3 tools/test_lab.py

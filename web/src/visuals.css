@@ -121,3 +121,30 @@
  .d-nav{gap:2px}
  .d-foot{padding-inline:6px;gap:2px}
 }
+.v-sample{background:var(--paper);border:1px solid var(--border);padding:.8em 1em;border-radius:12px}
+.v-sample strong{display:block;color:var(--blue);font:600 1.05em/1.45 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere;margin-top:.4em}
+.reading summary{color:var(--blue);cursor:pointer;font-weight:600}
+.d-visual,.d-copy{min-width:0}
+.d-table th,.d-table td,.v-sample,.d-flow li{overflow-wrap:anywhere}
+@media(min-width:1000px) and (max-height:820px){
+ #docs .d-top{min-height:44px}
+ #docSteps{gap:1px}
+ #docSteps button{padding:7px 8px}
+ #docs .d-slide{gap:2.4cqw;padding:12px 1.4cqw}
+ #docs #slideTitle{font-size:min(3cqw,34px);line-height:1.13;margin:10px 0}
+ #docs .d-copy p{font-size:clamp(16px,1.58cqw,19px);line-height:1.38}
+ #docs .d-table table{font-size:clamp(15px,1.45cqw,17px)}
+ #docs .d-table td,#docs .d-table th{padding:9px 13px}
+ #docs .d-code pre{font-size:clamp(13px,1.36cqw,16px);line-height:1.42}
+ #docs #docNotes{padding:10px 15px;margin:0 1.4cqw 10px}
+ #docs #docNotes p,#docs #docAnswer{font-size:16px;line-height:1.35}
+ #docs .d-quiz{margin:0 1.4cqw;padding-bottom:12px;gap:6px}
+ #docs .d-quiz>div{font-size:18px}
+ #docs #docPage{--v-size:16px;--v-gap:12px}
+ #docs .d-flow li{padding-block:10px}
+ #docs .d-flow small{font-size:16px}
+ #docs .v-bar{flex-wrap:wrap}
+ #docs .v-bar button{height:32px}
+ #docs .d-visual .d-code.v-walk pre{padding:12px 0}
+ #docs[data-visual=table] .d-slide{grid-template-columns: minmax(0,.78fr) minmax(0,1.22fr)}
+}

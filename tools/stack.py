@@ -86,7 +86,7 @@ def prom(expr, at=None):
     if at is not None:
         params["time"] = at
     data = request(PROM, "/api/v1/query", params)["data"]
-    expect(data["resultType"] == "vector", "Нужен мгновенный вектор. Для окна используй rate или другую функцию.")
+    expect(data["resultType"] == "vector", "Нужно одно число на ряд. Если получилась история, вычисли скорость за окно через rate.")
     return data["result"]
 
 
@@ -128,10 +128,13 @@ def dashboard(n, panels):
     print("▶ Графики", GRAF + "/d/" + uid + "/campus")
 
 
-def datasource(data):
+def datasource(data, plan=False):
+    expect(data.keys() == {"type", "url", "access"}, "В источнике нужны только type, url и access.")
     expect(data.get("type") == "prometheus" and data.get("access") == "proxy",
            "Выбери тип prometheus и серверный доступ proxy.")
     expect(data.get("url") == "http://prometheus:9090", "Проверь DNS-имя сервиса и внутренний порт в Compose.")
+    if plan:
+        return
     source = {"name": "Campus", "uid": "campus", "type": data["type"],
               "url": data["url"], "access": data["access"], "jsonData": {"timeInterval": "2s"}}
     path = "/api/datasources"

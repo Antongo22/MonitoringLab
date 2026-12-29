@@ -2,6 +2,7 @@ import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {setTimeout as delay} from 'node:timers/promises'
+import {terms} from './src/terms.js'
 import {full,lessonPlan,sections,address} from './src/deck.js'
 
 const read=f=>readFileSync(f,'utf8')
@@ -34,6 +35,16 @@ try {
     assert.ok(line.classList.contains('marked'),page.title+' line '+i)
    }
   }
+  if(page.visual.type==='model'){
+   const v=page.visual
+   for(const [l,x] of v.left.slice(1).entries())for(const [r,y] of v.right.slice(1).entries()){
+    d.querySelector('[data-left="'+l+'"]').click()
+    d.querySelector('[data-right="'+r+'"]').click()
+    assert.equal($('vValue').textContent,String(v.compute(x,y)[1]))
+   }
+   $('vReset').click()
+   assert.equal($('vValue').textContent,String(v.compute(v.left[1],v.right[1])[1]))
+  }
   if(page.visual.type==='experiment'){
    const alarm=page.visual.alarm
    d.querySelector(alarm?'[data-amount="6"]':'[data-amount="120"]').click()
@@ -52,6 +63,6 @@ try {
   $('docNext').click()
  }
  $('docTerms').click()
- assert.equal(d.querySelectorAll('#termList dt').length,40)
+ assert.equal(d.querySelectorAll('#termList dt').length,terms.length)
  console.log(full.length+' slides, 45-slide class, navigation, examples and glossary OK')
 } finally {w.close()}

@@ -113,8 +113,8 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   }).join('')}</table></div>`
   const demo=v.type==='demo'
   return `<div class="d-code"><div class="d-caption">${icon(demo?SquareTerminal:FileText,17)}
-   ${demo?'Терминал · '+esc(v.location||'MonitoringLab'):esc(v.name)}${compact('docCopy',Copy,demo?'Скопировать команды':'Скопировать пример')}</div>
-   ${demo?`<pre>${v.commands.split('\n').map(line=>'<b>❯ </b>'+esc(line)).join('\n')}</pre>
+   ${demo?esc(v.location||'Пример'):esc(v.name)}${compact('docCopy',Copy,'Скопировать пример')}</div>
+   ${demo?`<pre>${v.commands.split('\n').map(line=>formatCode(line)).join('\n')}</pre>
     <div class="d-out">Пример результата</div><pre>${esc(v.result)}</pre>`:`<pre>${formatCode(v.text)}</pre>`}
    </div>`
  }
@@ -136,7 +136,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   const group=full.filter(p=>p.id===item.id)
   $('docTopic').innerHTML=paced()?`<span>Блок ${item.block+1} / ${sections.length}</span> ${esc(sections[item.block].title)}`:
    `<span>Тема ${num(item.chapter+1)}</span> ${esc(chapter().title)}`
-  $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} ${sections[item.block].minutes} мин на блок</span>
+  $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} ${item.minute}–${item.minute+2} мин</span>
    <button id="docDeep">Вся тема ${icon(ArrowRight,15)}</button>`:
    group.map(page=>`<button data-step="${page.key}" aria-current="${page===item?'step':'false'}">${page.tab}</button>`).join('')
   $('docClass').innerHTML=paced()?icon(BookOpenText,17)+'<span>Все темы</span>':
@@ -159,6 +159,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   const item=entry()
   root.classList.toggle('presenting',show)
   root.classList.toggle('paced',paced())
+  root.dataset.visual=item.visual.type
   root.classList.remove('topicsOpen')
   $('docMenu').setAttribute('aria-expanded','false')
   const kicker=renderMenu()

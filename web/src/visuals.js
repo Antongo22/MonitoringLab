@@ -17,6 +17,9 @@ export function setupVisuals({icon,esc,formatCode,progress}){
     <div class="v-wrong"><b>До исправления</b><pre>${formatCode(v.before)}</pre></div>
     <div class="v-right"><b>После исправления</b><pre>${formatCode(v.after)}</pre></div>
     <div class="v-outcome">${icon(Check,19)}${esc(v.result)}</div></div>`
+   case 'model':return pane(esc(v.title),`<div class="v-body">
+    ${['left','right'].map(key=>`<div class="v-pair">${esc(v[key][0])}${choice(key,v[key].slice(1).map((x,i)=>[i,x]))}</div>`).join('')}
+    <div class="v-sample" aria-live="polite"><div id="vMatch"></div><strong id="vValue"></strong></div></div>`)
    case 'experiment':return pane(v.alarm?'Условие и выдержка':'Прирост и интервал',`<div class="v-body">
      <div class="v-pair">${v.alarm?'Ошибка длится, с':'Прирост счётчика'}${choice('amount',(v.alarm?[0,2,6,12]:[30,60,120]).map(x=>[x,x]))}</div>
      <div class="v-pair">${v.alarm?'Выдержка, с':'Интервал, с'}${choice('duration',(v.alarm?[4,10]:[15,30,60]).map(x=>[x,x]))}</div>
@@ -65,6 +68,18 @@ export function setupVisuals({icon,esc,formatCode,progress}){
    for(const btn of items('frame'))btn.onclick=()=>paint(+btn.dataset.frame)
    for(const line of items('line'))line.onclick=()=>paint(steps.findIndex(([a,b])=>+line.dataset.line>=a&&+line.dataset.line<=b))
    paint(0)
+  }
+  if(v.type==='model'){
+   const selected={left:0,right:0}
+   const paint=()=>{
+    for(const key in selected)mark(key,selected[key])
+    const [label,value]=v.compute(v.left[selected.left+1],v.right[selected.right+1])
+    set('vMatch',label)
+    set('vValue',value)
+   }
+   for(const key in selected)for(const el of items(key))el.onclick=()=>{selected[key]=+el.dataset[key];paint()}
+   $('vReset').onclick=()=>{selected.left=selected.right=0;paint()}
+   paint()
   }
   if(v.type==='experiment'){
    let amount,duration

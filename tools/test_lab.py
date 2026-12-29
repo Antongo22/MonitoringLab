@@ -1,5 +1,7 @@
 """Integration suite. Uses a disposable checkout, with a separate Compose project and ports."""
 import json
+import re
+import sys
 from pathlib import Path
 import shutil
 import subprocess
@@ -28,6 +30,38 @@ with tempfile.TemporaryDirectory() as tmp:
         assert result.returncode == (0 if ok else 1), (args,result.stdout)
         return result.stdout
 
+    def examples():
+        # Load the *test* stack module, which uses the disposable project's ports.
+        sys.path.insert(0,str(lab/"tools"))
+        from stack import prom, logs, wait
+        import time
+        wait(lambda: logs('{job="portal"}',time.time_ns()),50,"Нет данных Loki")
+        for lesson in sorted((lab/"lessons").glob("*.md")):
+            n = int(lesson.stem)
+            blocks = re.findall(r"```text\n(.*?)\n```", lesson.read_text(), re.S)
+            mini, _, walk = blocks[:3]
+            if n in (1,2,4,5,6,8,10,13):
+                assert prom(mini) or n == 13, mini
+            if n in (3,9):
+                json.loads(mini)
+            if n in (11,12,14,15):
+                assert logs(mini,time.time_ns()), mini
+            if n in (1,2,4,10):
+                for expr in walk.splitlines():
+                    prom(expr)
+            elif n in (3,6,7,8,9,13):
+                data=json.loads(walk)
+                for obj in data if isinstance(data,list) else [data]:
+                    if "expr" in obj:
+                        prom(obj["expr"])
+            elif n == 5:
+                assert prom(walk), walk
+            elif n == 11:
+                assert walk in (lab/"infra/config.alloy").read_text()
+            else:
+                assert logs(walk,time.time_ns()), walk
+        print("Examples from all 15 lessons parsed and queried",flush=True)
+
     try:
         first = cli("run","1")
         assert "job=node" in first and "job=portal" in first, first
@@ -49,6 +83,30 @@ with tempfile.TemporaryDirectory() as tmp:
                 path.write_text(correct)
             assert f"{i}/15" in cli("check",n)
             print(n, "starter rejected, demo isolated, solution credited", flush=True)
+        assert "15/15" in cli("status")
+        examples()
+
+        def incorrect(n, name, old, new, action="check"):
+            path = lab / "work" / n / name
+            before = path.read_text()
+            assert old in before
+            path.write_text(before.replace(old,new))
+            try:
+                result = cli(action,n,ok=False)
+                assert "✗" in result and "Traceback" not in result, result
+            finally:
+                path.write_text(before)
+
+        incorrect("02","node.promql","idle","user")
+        incorrect("03","targets.json","portal:8080","portal:8080/metrics","plan")
+        incorrect("05","query.promql","30s","10s")
+        incorrect("07","source.json","prometheus:9090","localhost:9090","plan")
+        incorrect("10","panels.json",r',container=\"portal\"',"")
+        incorrect("11","events.logql",',env="lab"','')
+        incorrect("12","missing.logql",'status="404"','level="warn"')
+        incorrect("14","diagnosis.json","503",'"503"')
+        incorrect("15","errors.logql","404|503","404")
+        incorrect("15","panels.json","mbytes","gbytes")
         assert "15/15" in cli("status")
         f = lab / "work/01/query.promql"
         f.write_text("up{")

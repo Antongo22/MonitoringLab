@@ -13,8 +13,14 @@ LOGS = {"11", "12", "14", "15"}
 
 
 def parse(name, text):
+    def unique_fields(pairs):
+        obj = {}
+        for key, value in pairs:
+            expect(key not in obj, f"{name} · поле {key} встречается дважды в одном объекте.")
+            obj[key] = value
+        return obj
     try:
-        return json.loads(text)
+        return json.loads(text, object_pairs_hook=unique_fields)
     except json.JSONDecodeError as exc:
         raise ValueError(f"{name}, строка {exc.lineno}, столбец {exc.colno} · {exc.msg}") from None
 
@@ -29,6 +35,37 @@ def compare(rows, reference):
     actual, goal = series(rows), series(reference)
     return bool(goal) and actual.keys() == goal.keys() and all(
         math.isclose(actual[key], val, rel_tol=1e-6) for key, val in goal.items())
+
+
+def tokens(expr):
+    """Use the pinned Prometheus parser so comments and strings cannot supply labels."""
+    def nodes(tree):
+        if isinstance(tree, dict):
+            if "type" in tree:
+                yield tree
+            for value in tree.values():
+                yield from nodes(value)
+        if isinstance(tree, list):
+            for value in tree:
+                yield from nodes(value)
+    return list(nodes(request(PROM, "/api/v1/parse_query", {"query": expr})["data"]))
+
+
+def check_source(expr, goal, index):
+    # A missing selector can go unnoticed until the second scrape job exists.
+    title = f"Выражение {index}"
+    actual = tokens(expr)
+    required = next(item for item in tokens(goal) if "matchers" in item)
+    selected = [item for item in actual if item.get("name") == required["name"] and "matchers" in item]
+    expect(selected, f"{title} · сверь имя метрики и тип операции с заданием.")
+    for item in selected:
+        for label in required["matchers"]:
+            key = label["name"]
+            if key != "__name__":
+                expect(label in item["matchers"], f"{title} · проверь точное условие для метки {key}.")
+        if required.get("range"):
+            expect(item.get("range") == 30000 and any(t.get("func", {}).get("name") == "rate" for t in actual),
+                   f"{title} · нужна скорость счётчика с окном 30 секунд.")
 
 
 def queries(n, expressions, targets, check):
@@ -50,13 +87,12 @@ def queries(n, expressions, targets, check):
             print("   Всего рядов", len(rows))
         if check:
             goal = targets[i]
-            if "[30s]" in goal:
-                expect(re.search(r'\[\s*30s\s*\]', expr), "Используй окно [30s].")
+            check_source(expr, goal, i+1)
             expect(compare(rows, prom(goal, at)),
                    f"Выражение {i+1} · проверь выбор рядов, группировку и единицы измерения.")
 
 
-def discover(n, data, goal, check):
+def discover(n, data, goal, check, plan):
     expect(isinstance(data, list) and len(data) == 1 and isinstance(data[0], dict),
            "Нужна одна группа целей в массиве.")
     item = data[0]
@@ -65,6 +101,8 @@ def discover(n, data, goal, check):
     role = item["labels"]
     expect(isinstance(role, dict) and role.keys() == {"role"} and role["role"] in
            ("demo", goal[0]["labels"]["role"]), "Проверь метку role для этого урока.")
+    if plan:
+        return
     address = item["targets"][0]
     name = "targets-" + n + ".json"
     write_config(name, data)
@@ -96,12 +134,21 @@ def check_logs(n, expr, goal, check):
         reference = logs(goal, end)
         expect(reference and [(t,s) for t,s,_ in rows] == [(t,s) for t,s,_ in reference],
                "Сравни список кодов и метки. Выборка должна включать все нужные события и только их.")
+        stream, sep, pipeline = expr.partition("}")
+        expect(sep and re.search(r'\bjob\s*=\s*"portal"', stream),
+               "Выбери поток portal по точной метке job внутри скобок.")
         if n == "11":
-            expect(re.search(r'\benv\s*=\s*"lab"', expr) and re.search(r'\bjob\s*=\s*"portal"', expr),
-                   "Явно укажи обе метки потока внутри фигурных скобок.")
+            expect(re.search(r'\benv\s*=\s*"lab"', stream),
+                   "Явно укажи метку среды внутри фигурных скобок.")
         else:
             expect(all("status" in labels and "path" in labels for _,_,labels in rows),
                    "Извлеки поля из JSON до фильтрации.")
+            key = "level" if n == "14" else "status"
+            expect(re.search(r'\|\s*json\b.*\|\s*'+key+r'\s*=', pipeline, re.S),
+                   f"После разбора JSON отфильтруй поле {key}.")
+            if n == "15":
+                expect(re.search(r'\|\s*status\s*=~', pipeline),
+                       "Для двух вариантов кода используй сравнение по шаблону.")
 
 
 def test_rule():
@@ -140,7 +187,11 @@ def alert(data, goal, check, plan):
     queries("13", [expr], [goal["expr"]], check)
     expect(all(data[key] == goal[key] for key in ("alert", "for", "labels")),
            "Сверь название, выдержку и важность правила.")
-    expect(re.search(r'>\s*0(?:\.0+)?\s*$', expr), "Закончи условие сравнением > 0 без bool.")
+    comparison = next((t for t in tokens(expr) if t["type"] != "parenExpr"), {})
+    right = comparison.get("rhs", {})
+    expect(comparison.get("op") == ">" and not comparison.get("bool") and
+           right.get("type") == "numberLiteral" and float(right["val"]) == 0,
+           "Сравни общую скорость со строгой границей ноль. Убери модификатор bool.")
     if plan:
         return
     config = {"groups": [{"name": "campus", "rules": [data]}]}
@@ -180,15 +231,11 @@ def execute(n, files, action):
     if n in {"03","04"}:
         name = "targets.json"
         data = parse(name, user[name])
-        if plan:
-            expect(isinstance(data, list), "В файле целей нужен массив.")
-        else:
-            discover(n, data, parse(name, solution(name)), check)
+        discover(n, data, parse(name, solution(name)), check, plan)
     if n == "07":
         data = parse("source.json", user["source.json"])
         expect(isinstance(data, dict), "Нужен JSON-объект источника.")
-        if not plan:
-            datasource(data)
+        datasource(data, plan)
     if n in PANELS:
         name = "panels.json"
         panels, goals = parse(name, user[name]), parse(name, solution(name))
@@ -202,8 +249,6 @@ def execute(n, files, action):
             for i, (p, target) in enumerate(zip(panels, goals)):
                 expect((p["type"],p["unit"]) == (target["type"], target["unit"]),
                        f"Панель {i+1} · сверь тип и единицу измерения.")
-        if not plan:
-            dashboard(n, panels)
     if n in LOGS:
         name = next(key for key in user if key.endswith(".logql"))
         check_logs(n, user[name], solution(name), check)
@@ -211,8 +256,13 @@ def execute(n, files, action):
         alert(parse("rule.json", user["rule.json"]), parse("rule.json", solution("rule.json")), check, plan)
     if n == "14":
         data = parse("diagnosis.json", user["diagnosis.json"])
+        expect(isinstance(data, dict) and data.keys() == {"path", "status", "reason"}
+               and type(data["status"]) is int and string(data["path"]) and string(data["reason"]),
+               "В diagnosis.json нужны строки path и reason и целое число status без кавычек.")
         if check:
             expect(data == parse("diagnosis.json", solution("diagnosis.json")),
                    "Сверь путь, числовой статус и причину с полями события.")
+    if n in PANELS and not plan:
+        dashboard(n, panels)
     if plan:
         print("✓ Разбор завершён без изменения настроек стенда.")

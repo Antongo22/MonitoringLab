@@ -1,8 +1,18 @@
 import {practice} from './src/course.js'
+import {syntax} from './src/syntax.js'
 import {topics} from './src/topics.js'
 import {writeFileSync,readdirSync,readFileSync} from 'node:fs'
 
 const code=text=>['```text',text,'```'].join('\n')
+function breakdown({title,lang,input,code,out,rows,ask,answer},index){
+ return [
+  index?'<details><summary>'+title+'</summary>':'#### '+title,
+  input,['```'+lang,code,'```'].join('\n'),
+  rows.map(([token,text])=>'- `'+token+'` — '+text).join('\n'),
+  '**Результат примера.** '+out,'**'+ask+'** '+answer,
+  ...(index?['</details>']:[])
+ ].join('\n\n')
+}
 const numbered=list=>list.map((line,i)=>(i+1)+'. '+line).join('\n')
 const number=n=>String(n).padStart(2,'0')
 for(const [i,p] of practice.entries()){
@@ -13,6 +23,7 @@ for(const [i,p] of practice.entries()){
   '# '+id+'. '+p.title,p.goal,p.minutes+' мин · '+files.map(f=>'['+f+'](../work/'+id+'/'+f+')').join(' · '),
   '## Теория','### С нуля. '+t.title,t.base,t.tool,'### Минимальный пример',code(example),why,'Пример результата',code(out),
   '### Как читать запись',...t.syntax.map(([k,v])=>'- `'+k+'` — '+v+'.'),t.detail,
+  '### Разбор синтаксиса',...syntax[id].map(breakdown),
   '### Где попробовать пример',
   t.kind.startsWith('PromQL')?'Однострочное выражение можно запустить в [Prometheus](http://127.0.0.1:19098/query) после старта стенда. Введи запрос в поле выражения и нажми Execute (выполнить). Это не меняет файлы заданий.':
   t.kind.startsWith('LogQL')?'В редакторе урока запусти запрос целиком. В примере несколько строк образуют одно выражение. Если ты уже начал решение, можно оставить его и открыть интерактивный опыт.':

@@ -163,6 +163,7 @@ function renderReading(){
  const [text,hint]=lab.text.split('## Подсказка')
  const theory=text.split('## Теория')[1].split('## Входные данные')[0]
  const task=practice[n-1]
+ const syntaxButton='<button id="syntax" aria-haspopup="dialog">Разбор синтаксиса</button>'
  const labels=['Задание','Теория','Подсказка']
  html('tabs',labels.map((l,i)=>`<button class="${tab===i?'on':''}">${icon([ListChecks,BookOpen,Lightbulb][i],17)}${l}</button>`).join(''))
  Array.from($('tabs').children).forEach((btn,i)=>btn.onclick=()=>{tab=i;renderReading()})
@@ -170,7 +171,7 @@ function renderReading(){
   html('reading',`<p class="summary">${md.renderInline(summary)}</p>
     <div class="lesson-links">
      <button id="basics" class="secondary">${icon(BookOpen,16)}С нуля</button>
-     <button id="syntax">Разбор синтаксиса</button>
+     ${syntaxButton}
      <button id="experiment">Опыт</button>
      <button id="docExample">${icon(BookOpenText,16)}Пример по шагам</button>
      <button id="docMistake">${icon(Lightbulb,16)}Частая ошибка</button>
@@ -191,13 +192,19 @@ function renderReading(){
     <h2>Как проверить результат</h2><p>${esc(task.verify)}</p>
     <div class="tip">${icon(Info,18)}<div>${md.renderInline(tip)}</div></div>`)
   click('basics',()=>{tab=1;renderReading()})
-  click('syntax',()=>docs.example(n,3))
   click('experiment',()=>docs.example(n,6))
   click('docExample',()=>docs.example(n,4))
   click('docMistake',()=>docs.example(n,5))
- }else if(tab===1)html('reading',md.render(theory))
- else {
-  html('reading',`<h2>Подсказка к уроку ${num(n)}</h2>${md.render(hint)}`)
+ }else if(tab===1){
+  // Render the generator's collapsible examples without enabling arbitrary HTML in Markdown.
+  const sections=theory.split(/<details><summary>([^<]+)<\/summary>\n([^]*?)\n<\/details>/)
+  let body=md.render(sections[0])
+  for(let i=1;i<sections.length;i+=3){
+   body+=`<details><summary>${esc(sections[i])}</summary>${md.render(sections[i+1])}</details>`+md.render(sections[i+2])
+  }
+  html('reading',`<div class="lesson-links">${syntaxButton}</div>`+body)
+ }else {
+  html('reading',`<h2>Подсказка к уроку ${num(n)}</h2><div class="lesson-links">${syntaxButton}</div>${md.render(hint)}`)
   if(lab.hasSolution){
    const next=$('reading').querySelector('p:last-child > a:only-child')?.parentElement
    const button=`<p><button class="secondary" id="answer" aria-haspopup="dialog">${icon(Code2)}Показать решение</button></p>`
@@ -206,6 +213,7 @@ function renderReading(){
    click('answer',showAnswer)
   }
  }
+ click('syntax',()=>docs.syntax(n))
  enhance($('reading'));$('reading').scrollTop=0
 }
 async function showAnswer(){
@@ -217,8 +225,10 @@ async function showAnswer(){
   const code=Object.entries(files).map(([name,value])=>`<h3>${esc(name)}</h3>${codebox(value)}`).join('')
   const target='Пример применится на учебном стенде без зачёта.'
   modal('Решение · '+course[n-1][0],`<p>Сравни пример со своим кодом. Для зачёта вернись в редактор и нажми «Проверить».</p>
+   <div class="lesson-links"><button id="solutionSyntax" aria-haspopup="dialog">Разбор синтаксиса</button></div>
    ${code}<p>${target} Твой код в редакторе сохранится.</p>
    <button class="primary" id="demo">${icon(Play,16)}Запустить пример</button>`)
+  click('solutionSyntax',()=>docs.syntax(n))
   click('demo',()=>{close();start('demo')})
  }finally{button.disabled=false}
 }

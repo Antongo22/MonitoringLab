@@ -1,5 +1,7 @@
 import './docs.css'
 import {chapters,full,lessonPlan,sections,address} from './deck.js'
+import {slideExample} from './syntax.js'
+import {setupSyntax} from './syntax-view.js'
 import {setupVisuals} from './visuals.js'
 import {terms} from './terms.js'
 import './visuals.css'
@@ -20,6 +22,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  const paced=()=>pages===lessonPlan
  const url=()=>paced()?'#'+(show?'class':'plan')+'/'+(pos+1):'#'+(show?'show':'docs')+'/'+address(entry())
  const practiceNumber=()=>entry().id==='home'?course.findIndex((_,i)=>!progress().includes(num(i+1)))+1:entry().lesson
+ const guide=setupSyntax({esc,closeIcon:icon(X)})
  const visuals=setupVisuals({icon,esc,formatCode,progress})
  const focus=id=>$(id)?.focus({preventScroll:true})
  open.innerHTML=icon(Presentation,18)+'<span>Документация</span>'
@@ -48,6 +51,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     </div>
     <div class="d-foot">
      ${button('docPractice',Code2,'К практике')}
+     ${button('docSyntax',SquareTerminal,'Разбор синтаксиса')}
      ${button('docTerms',BookA,'Словарь')}
      ${button('docToggleNotes',NotebookPen,'Пояснение')}
      <div class="d-shortcuts"><kbd>←</kbd><kbd>→</kbd> Слайды <span id="docStepKeys"><kbd>↑</kbd><kbd>↓</kbd> Шаги</span> <kbd>A</kbd> Ответ <span id="docFullKeys"><kbd>F</kbd> Весь экран</span></div>
@@ -84,6 +88,8 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
    '<p>Совпадений нет. Попробуй ввести часть слова.</p>'
   $('termList').scrollTop=0
  }
+ $('docSyntax').setAttribute('aria-haspopup','dialog')
+ $('docSyntax').onclick=()=>guide.open(entry().id,root,slideExample(entry().id,entry().key,paced()))
  $('docTerms').title='Словарь (G)'
  $('docTerms').onclick=()=>{
   $('termSearch').value=''
@@ -103,6 +109,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   }).join('\n')
  }
  function visual(v){
+  if(v.type==='syntax')return '<div class="syntax-slide"></div>'
   const widget=visuals.html(v)
   if(widget)return widget
   if(v.type==='flow')return `<ol class="d-flow">${v.steps.map(([symbol,name,detail])=>
@@ -178,6 +185,10 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     <button id="docReveal" aria-controls="docAnswer"></button>
     <p id="docAnswer" hidden>${esc(item.answer)}</p>
    </div>`
+  if(item.visual.type==='syntax'){
+   const {example,rows}=item.visual
+   guide.mount(root.querySelector('.syntax-slide'),{...example,rows},true)
+  }
   visuals.attach(item.visual,lesson=>exit(true,lesson))
   $('docReveal').title='Показать или скрыть ответ (A)'
   $('docReveal').onclick=toggleAnswer
@@ -246,6 +257,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  }
  function hide(){
   if(root.hidden)return
+  if(guide.dialog.open)guide.dialog.close()
   if($('docDictionary').open)$('docDictionary').close()
   if(document.fullscreenElement===root)document.exitFullscreen().catch(()=>{})
   root.hidden=true
@@ -352,6 +364,10 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   if(notes)$('docNotes').scrollIntoView?.({block:'nearest'})
  }
  document.addEventListener('keydown',e=>{
+  if(guide.dialog.open){
+   e.stopImmediatePropagation()
+   return
+  }
   if(root.hidden||e.ctrlKey||e.altKey||e.metaKey)return
   const key=e.key
   if($('docDictionary').open){
@@ -380,5 +396,5 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   e.preventDefault()
   e.stopImmediatePropagation()
  },true)
- return {fromURL,example:(n,key)=>openFull(num(n),key,false,true)}
+ return {fromURL,syntax:n=>guide.open(num(n)),example:(n,key)=>openFull(num(n),key,false,true)}
 }

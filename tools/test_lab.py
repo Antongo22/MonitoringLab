@@ -36,8 +36,28 @@ with tempfile.TemporaryDirectory() as tmp:
         from stack import prom, logs, wait
         import time
         wait(lambda: logs('{job="portal"}',time.time_ns()),50,"Нет данных Loki")
+        checked = set()
         for lesson in sorted((lab/"lessons").glob("*.md")):
             n = int(lesson.stem)
+            cards = re.findall(r"```(promql|logql|alloy|json|bash)\n(.*?)\n```", lesson.read_text(), re.S)
+            assert cards, lesson
+            for lang, code in cards:
+                if (lang, code) in checked:
+                    continue
+                checked.add((lang, code))
+                if lang == "promql":
+                    prom(code)  # Some examples deliberately select no rows.
+                elif lang == "logql":
+                    logs(code, time.time_ns())
+                elif lang == "json":
+                    value = json.loads(code)
+                    for item in value if isinstance(value, list) else [value]:
+                        if "expr" in item:
+                            prom(item["expr"])
+                elif lang == "alloy":
+                    assert code in (lab/"infra/config.alloy").read_text()
+                else:
+                    assert code == "./lab run 1"  # Exercised before the lesson loop.
             blocks = re.findall(r"```text\n(.*?)\n```", lesson.read_text(), re.S)
             mini, _, walk = blocks[:3]
             if n in (1,2,4,5,6,8,10,13):
@@ -60,7 +80,7 @@ with tempfile.TemporaryDirectory() as tmp:
                 assert walk in (lab/"infra/config.alloy").read_text()
             else:
                 assert logs(walk,time.time_ns()), walk
-        print("Examples from all 15 lessons parsed and queried",flush=True)
+        print(f"Examples from all 15 lessons and {len(checked)} syntax examples checked",flush=True)
 
     try:
         first = cli("run","1")

@@ -1,5 +1,6 @@
 import {slide,flow,table,demo} from './slide.js'
 import {practice} from './course.js'
+import {syntax} from './syntax.js'
 import {topics} from './topics.js'
 import {experiments,predictions} from './experiments.js'
 import {lecture} from './lecture.js'
@@ -39,7 +40,8 @@ for(const [i,p] of practice.entries()){
   flow(['file','Как это работает',t.base],['check','Результат задания',p.expected.replaceAll('\n',' ')]),
   t.tool,'С какими данными начнём?',p.input)
  add(2,'Пример',t.title,t.tool,demo(t.mini[0],t.mini[1],'Минимальный пример'),t.mini[2],'Какой результат даёт пример?',t.mini[1].replaceAll('\n',' '))
- add(3,'Синтаксис',t.title,t.base,table(['Запись','Значение'],...t.syntax),t.detail,'Что означает '+t.syntax.at(-1)[0]+'?',t.syntax.at(-1)[1]+'.')
+ const example=syntax[id][0]
+ add(3,'Синтаксис',example.title,t.base,{type:'syntax',example,rows:t.syntax},t.detail,example.ask,example.answer)
  add(4,'Шаги',t.walk,t.kind+'. Выбирай строку, чтобы увидеть её назначение.',
   {type:'walk',name:t.kind,text:t.lines.map(([line])=>line).join('\n'),steps:t.lines.map(([,note],j)=>[j+1,j+1,note])},
   t.result,q,a)

@@ -1,4 +1,5 @@
 // Offline component test. Uses local files with an in-memory data source only.
+import {syntax} from './src/syntax.js'
 import {JSDOM} from 'jsdom'
 import assert from 'node:assert/strict'
 import {readFileSync,readdirSync} from 'node:fs'
@@ -56,8 +57,20 @@ try {
   assert.equal($('num').textContent,'Урок '+String(i+1).padStart(2,'0'))
   assert.equal(d.querySelectorAll('.steps li').length,3)
   assert.ok($('docExample')&&$('docMistake')&&$('syntax')&&$('experiment'))
+  function checkSyntax(id='syntax'){
+   $(id).click()
+   assert.ok($('syntaxGuide').open)
+   assert.match($('syntaxTitle').textContent,new RegExp('Урок '+String(i+1).padStart(2,'0')))
+   $('syntaxGuide').querySelector('.modalHead button').click()
+   assert.ok(!$('syntaxGuide').open)
+  }
+  checkSyntax()
   $('basics').click()
+  checkSyntax()
   assert.match($('reading').textContent,/Минимальный пример/)
+  const cards=syntax[String(i+1).padStart(2,'0')]
+  assert.deepEqual([...$('reading').querySelectorAll('details summary')].map(el=>el.textContent),cards.slice(1).map(c=>c.title))
+  assert.ok($('reading').textContent.includes('Где попробовать пример'))
   $('tabs').children[0].click()
   for(const name of Array.from($('fileTabs').children).map(b=>b.title)){
    Array.from($('fileTabs').children).find(b=>b.title===name).click()
@@ -69,6 +82,7 @@ try {
   const editor=$('editor').textContent
   const id=String(i+1).padStart(2,'0')
   $('tabs').children[2].click()
+  checkSyntax()
   assert.equal(solutions.length,i)
   assert.ok(!$('modal').open&&!$('opt-answer'))
   assert.equal($('answer').textContent,'Показать решение')
@@ -79,6 +93,8 @@ try {
   assert.equal(solutions.length,i+1)
   assert.equal(solutions[i],id)
   assert.ok($('modal').open&&$('demo'))
+  checkSyntax('solutionSyntax')
+  assert.ok($('modal').open)
   const expected=files('solutions',id)
   assert.deepEqual(Array.from(d.querySelectorAll('#modalBody h3'),h=>h.textContent),Object.keys(expected))
   assert.deepEqual(Array.from(d.querySelectorAll('#modalBody pre code'),el=>el.textContent),Object.values(expected))

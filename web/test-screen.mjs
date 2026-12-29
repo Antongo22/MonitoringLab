@@ -6,6 +6,7 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {once} from 'node:events'
 import assert from 'node:assert/strict'
+import {syntax} from './src/syntax.js'
 import {full,lessonPlan} from './src/deck.js'
 const root=mkdtempSync(join(tmpdir(),'monitoring-screen-'))
 for(const folder of ['web/index.html','web/dist','tools','lessons','starters','solutions','GUIDE.md'])
@@ -26,6 +27,20 @@ try {
  await page.locator('#basics').waitFor()
  await page.evaluate(()=>document.fonts.ready)
  await capture('editor')
+ await page.locator('#syntax').click()
+ await page.locator('#syntaxGuide[open]').waitFor()
+ await capture('syntax')
+ await page.keyboard.press('Escape')
+ await page.locator('#syntaxGuide[open]').waitFor({state:'hidden'})
+ await page.locator('#tabs button').nth(2).click()
+ await page.locator('#answer').click()
+ await page.locator('#solutionSyntax').click()
+ await page.locator('#syntaxGuide .syntax-tabs button').last().click()
+ assert.ok(await page.locator('#guideResult').isVisible())
+ await page.keyboard.press('Escape')
+ assert.ok(await page.locator('#modal[open] #demo').isVisible())
+ await page.locator('#close').click()
+ await page.locator('#tabs button').first().click()
  await page.locator('#openDocs').click()
  await page.locator('#docPresent').click()
  for(const [mode,pages] of [['full',full],['class',lessonPlan]]){
@@ -33,7 +48,7 @@ try {
   for(const [i,p] of pages.entries()){
    assert.equal(await page.locator('#slideTitle').textContent(),p.title)
    await page.evaluate(()=>document.fonts.ready)
-   const errors=await page.evaluate(()=>{
+   const errors=await page.evaluate(cards=>{
     const $=id=>document.getElementById(id)
     const result=new Set()
     const hit=()=>{
@@ -43,7 +58,32 @@ try {
      }
     }
     hit()
+    const before=location.hash
+    $('docSyntax').click()
+    const guide=$('syntaxGuide')
+    if(!guide.open)result.add('guide missing')
+    const buttons=guide.querySelectorAll('nav button')
+    if(buttons.length!==cards.length)result.add('guide topic count')
+    buttons.forEach((btn,index)=>{
+     btn.click()
+     if(guide.querySelector('code').textContent!==cards[index].code)result.add('wrong code')
+     for(const tab of guide.querySelectorAll('.syntax-tabs button')){
+      tab.click()
+      if($(tab.getAttribute('aria-controls')).hidden)result.add('guide tab hidden')
+      for(const el of guide.querySelectorAll('.syntax-content,pre,.syntax-tabs,nav')){
+       if(el.scrollWidth>el.clientWidth+2)result.add('guide too wide')
+      }
+     }
+     if(!$('guideResult').textContent.includes(cards[index].out))result.add('wrong output')
+    })
+    guide.querySelector('.modalHead button').click()
+    if(guide.open||location.hash!==before)result.add('lost position')
     $('docReveal').click()
+    for(const tab of document.querySelectorAll('.syntax-slide .syntax-tabs button')){
+     tab.click()
+     hit()
+    }
+    document.querySelector('.syntax-slide .syntax-tabs button')?.click()
     hit()
     for(const selector of ['[data-frame]','[data-left]','[data-right]','[data-duration]','[data-amount]']){
      for(const el of document.querySelectorAll(selector)){el.click();hit()}
@@ -53,7 +93,19 @@ try {
     document.querySelector('[data-frame="0"]')?.click()
     $('docScroll').scrollTop=0
     return [...result]
-   })
+   },syntax[p.id])
+   if(mode==='class'&&i===11){
+    await page.locator('#docSyntax').click()
+    assert.match(await page.locator('#syntaxGuide code').first().textContent(),/MemTotal/)
+    await page.keyboard.press('Escape')
+   }
+   if(mode==='class'&&i===42){
+    await page.locator('#docSyntax').click()
+    await capture('syntax-final')
+    await page.keyboard.press('ArrowRight')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.locator('#slideTitle').textContent(),p.title)
+   }
    if(errors.length)issues.push([mode,i+1,p.title,errors])
    if(errors.length||[1,5,16,24,28,37,44,55,78,94,105].includes(i+1))await capture(mode+(i+1))
    if(i+1<pages.length)await page.evaluate(()=>document.getElementById('docNext').click())

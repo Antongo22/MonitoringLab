@@ -1,3 +1,5 @@
+import {prepare} from './src/preparation.js'
+import {guideMarkdown} from './src/guide.js'
 import {practice} from './src/course.js'
 import {syntax} from './src/syntax.js'
 import {topics} from './src/topics.js'
@@ -39,5 +41,5 @@ for(const [i,p] of practice.entries()){
   '«Запустить» показывает результат. «Проверить» сверяет все файлы и ставит отметку только при успехе. «Данные» показывают протокол последней попытки из `sandbox/'+id+'/last.txt`.',
   '## Подсказка',p.hint,i===14?'После проверки открой «Итоги курса».':'[Следующий урок]('+number(i+2)+'.md)'
  ].join('\n\n')+'\n'
- writeFileSync('../lessons/'+id+'.md',text)
+ writeFileSync('../lessons/'+id+'.md',text.replace('\n## ',()=>'\n'+guideMarkdown(prepare(i+1))+'\n\n## '))
 }

@@ -3,8 +3,8 @@
   "name": "monitoringlab-local",
   "private": true,
   "scripts": {
-    "build": "esbuild src/app.js --bundle --minify --outfile=dist/app.js --loader:.woff2=file --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
-    "test": "node test-materials.mjs && node test.mjs && node test-docs.mjs",
+    "build": "esbuild src/app.js --loader:.md=text --bundle --minify --outfile=dist/app.js --loader:.woff2=file --asset-names=[name] --legal-comments=linked --external:/laptop.svg",
+    "test": "node test-help.mjs && node test-materials.mjs && node test.mjs && node test-docs.mjs",
     "lessons": "node lessons.mjs",
     "screen": "node test-screen.mjs"
   },

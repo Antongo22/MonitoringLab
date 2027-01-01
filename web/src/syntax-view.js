@@ -1,9 +1,12 @@
+import {ranges} from './ranges.js'
+import {copyText} from './linked-code.js'
+import {Copy} from 'lucide'
 import {syntax} from './syntax.js'
 import './syntax.css'
 
 const language={bash:'Терминал',promql:'PromQL',logql:'LogQL',json:'JSON',alloy:'Alloy'}
 
-export function setupSyntax({esc,closeIcon}){
+export function setupSyntax({esc,icon,closeIcon}){
  const dialog=document.createElement('dialog')
  dialog.id='syntaxGuide'
  dialog.setAttribute('aria-labelledby','syntaxTitle')
@@ -29,7 +32,8 @@ export function setupSyntax({esc,closeIcon}){
     <span>${language[lang]}</span>
    </div>
    <div class="syntax-content">
-    <pre class="syntax-code"><code>${esc(code)}</code></pre>
+    <div class="syntax-source"><pre class="syntax-code"><code>${esc(code)}</code></pre>
+     <button class="copy-source" aria-label="Скопировать код" title="Скопировать код">${icon(Copy,16)}</button></div>
     <div id="${prefix}Explain">
      <dl>${rows.map(([token,text])=>`<dt><code>${esc(token)}</code></dt><dd>${esc(text)}</dd>`).join('')}</dl>
     </div>
@@ -39,6 +43,33 @@ export function setupSyntax({esc,closeIcon}){
     </div>
     ${inline?'':`<details><summary>${esc(ask)}</summary><p>${esc(answer)}</p></details>`}
    </div>`
+  const source=container.querySelector('.syntax-code code')
+  copyText(container.querySelector('.copy-source'),code,icon)
+  function show(key){
+   const spans=ranges(code,key)
+   let text='',offset=0
+   for(const [a,b] of spans){
+    text+=esc(code.slice(offset,a))+'<mark>'+esc(code.slice(a,b))+'</mark>'
+    offset=b
+   }
+   source.innerHTML=text+esc(code.slice(offset))
+  }
+  for(const term of container.querySelectorAll('dt')){
+   term.tabIndex=0
+   if(!ranges(code,term.textContent).length){
+    term.title='Для сравнения. Этой записи в примере нет.'
+    term.classList.add('comparison')
+   }
+   const pair=[term,term.nextElementSibling]
+   const paint=active=>{
+    pair.forEach(el=>el.classList.toggle('linked-row',active))
+    show(active?term.textContent:'')
+   }
+   for(const el of pair){
+    el.onpointerenter=el.onfocus=el.onclick=()=>paint(true)
+    el.onpointerleave=el.onblur=()=>paint(false)
+   }
+  }
   const tabs=container.querySelectorAll('.syntax-tabs button')
   tabs.forEach(btn=>btn.onclick=()=>{
    for(const tab of tabs){
@@ -64,5 +95,10 @@ export function setupSyntax({esc,closeIcon}){
   dialog.showModal()
   initial.scrollIntoView?.({block:'nearest',inline:'nearest'})
  }
- return {open,mount,dialog}
+ function move(delta){
+  const active=nav.querySelector('[aria-pressed=true]')
+  const next=delta>0?active.nextElementSibling:active.previousElementSibling
+  if(next){next.click();next.focus()}
+ }
+ return {open,mount,dialog,move}
 }

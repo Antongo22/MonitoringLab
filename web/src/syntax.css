@@ -43,3 +43,10 @@
  .syntax-slide .syntax-code{padding:.52em .75em}
  .syntax-slide .syntax-content dt,.syntax-slide .syntax-content dd{padding-block:.27em}
 }
+.syntax-source{position:relative}
+.syntax-source .syntax-code{padding-right:2.5em}
+.syntax-source .copy-source{position:absolute;right:5px;top:5px;padding:5px;color:var(--blue)}
+.syntax-content mark{background:#ffdb7b;color:#19263c;border-radius:3px}
+.syntax-content .linked-row{background:var(--light)}
+.syntax-content dt,.syntax-content dd{cursor:help}
+.syntax-main .comparison::after{content:'для сравнения';display:block;font:12px var(--mono);color:var(--muted)}

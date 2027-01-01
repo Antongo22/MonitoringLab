@@ -1,0 +1,94 @@
+[
+  {
+    "log": "▶ Запуск · 01\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ 1 · up\n   up instance=node:9100, job=node → 1\n   up instance=portal:8080, job=portal → 1\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "query.promql": "up\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 02\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ 1 · count(node_cpu_seconds_total)\n    итого → 80\n▶ 2 · node_memory_MemTotal_bytes\n   node_memory_MemTotal_bytes instance=node:9100, job=node → 8217059328\n▶ 3 · sum(node_disk_writes_completed_total)\n    итого → 54560\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "node.promql": "count(node_cpu_seconds_total)\nnode_memory_MemTotal_bytes\nsum(node_disk_writes_completed_total)\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 03\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ Prometheus читает targets-03.json\n✓ {'__name__': 'up', 'instance': 'node:9100', 'job': 'practice', 'role': 'demo'} → 1\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "targets.json": "[\n  {\n    \"targets\": [\n      \"node:9100\"\n    ],\n    \"labels\": {\n      \"role\": \"demo\"\n    }\n  }\n]\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 04\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ Prometheus читает targets-04.json\n✓ {'__name__': 'up', 'instance': 'portal:8080', 'job': 'practice', 'role': 'demo'} → 1\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "targets.json": "[\n  {\n    \"targets\": [\n      \"portal:8080\"\n    ],\n    \"labels\": {\n      \"role\": \"demo\"\n    }\n  }\n]\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 05\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ 1 · sum(campus_requests_total{job=\"portal\"})\n    итого → 28\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "query.promql": "sum(campus_requests_total{job=\"portal\"})\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 06\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ 1 · up\n   up instance=node:9100, job=node → 1\n   up instance=portal:8080, job=portal → 1\n   up instance=node:9100, job=practice, role=demo → 1\n   up instance=portal:8080, job=practice, role=demo → 1\n▶ Графики http://127.0.0.1:13008/d/lab-06/campus\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "panels.json": "[\n  {\n    \"title\": \"Портал\",\n    \"type\": \"timeseries\",\n    \"expr\": \"up\",\n    \"unit\": \"short\"\n  }\n]\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 07\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n✗ Выбери тип prometheus и серверный доступ proxy.",
+    "files": {
+      "source.json": "{\n  \"type\": \"loki\",\n  \"url\": \"http://localhost:9090\",\n  \"access\": \"proxy\"\n}\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 08\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ 1 · campus_requests_total{job=\"portal\"}\n   campus_requests_total instance=portal:8080, job=portal, path=/news, status=200 → 13\n   campus_requests_total instance=portal:8080, job=portal, path=/rooms, status=200 → 7\n   campus_requests_total instance=portal:8080, job=portal, path=/old, status=404 → 6\n   campus_requests_total instance=portal:8080, job=portal, path=/schedule, status=503 → 6\n▶ Графики http://127.0.0.1:13008/d/lab-08/campus\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "panels.json": "[\n  {\n    \"title\": \"Ответы\",\n    \"type\": \"stat\",\n    \"expr\": \"campus_requests_total{job=\\\"portal\\\"}\",\n    \"unit\": \"short\"\n  }\n]\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 09\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ 1 · up{job=\"portal\"}\n   up instance=portal:8080, job=portal → 1\n▶ 2 · node_memory_MemTotal_bytes\n   node_memory_MemTotal_bytes instance=node:9100, job=node → 8217059328\n   node_memory_MemTotal_bytes instance=node:9100, job=practice, role=demo → 8217059328\n▶ Графики http://127.0.0.1:13008/d/lab-09/campus\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "panels.json": "[\n  {\n    \"title\": \"Доступность портала\",\n    \"type\": \"stat\",\n    \"expr\": \"up{job=\\\"portal\\\"}\",\n    \"unit\": \"short\"\n  },\n  {\n    \"title\": \"Память узла\",\n    \"type\": \"timeseries\",\n    \"expr\": \"node_memory_MemTotal_bytes\",\n    \"unit\": \"short\"\n  }\n]\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 10\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ 1 · node_memory_MemTotal_bytes\n   node_memory_MemTotal_bytes instance=node:9100, job=node → 8217059328\n   node_memory_MemTotal_bytes instance=node:9100, job=practice, role=demo → 8217059328\n▶ Графики http://127.0.0.1:13008/d/lab-10/campus\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "panels.json": "[\n  {\n    \"title\": \"Память\",\n    \"type\": \"timeseries\",\n    \"expr\": \"node_memory_MemTotal_bytes\",\n    \"unit\": \"short\"\n  }\n]\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 11\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ Loki · {job=\"node\"}\n   За последние 30 с, до 40 событий · 0\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "events.logql": "{job=\"node\"}\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 12\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ Loki · {job=\"portal\"} | json | status=\"200\"\n   За последние 30 с, до 40 событий · 21\n   {\"path\": \"/news\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 33}\n   {\"path\": \"/rooms\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 32}\n   {\"path\": \"/news\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 31}\n   {\"path\": \"/news\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 28}\n   {\"path\": \"/rooms\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 27}\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "missing.logql": "{job=\"portal\"} | json | status=\"200\"\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 13\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ 1 · up{job=\"portal\"} == 0\n   Пустой результат. Проверь имя метрики, метки и окно.\n✗ Сверь название, выдержку и важность правила.",
+    "files": {
+      "rule.json": "{\n  \"alert\": \"ScheduleErrors\",\n  \"expr\": \"up{job=\\\"portal\\\"} == 0\",\n  \"for\": \"0s\",\n  \"labels\": {\n    \"severity\": \"warning\"\n  }\n}\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 14\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ Loki · {job=\"portal\"} | json\n   За последние 30 с, до 40 событий · 33\n   {\"path\": \"/news\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 33}\n   {\"path\": \"/rooms\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 32}\n   {\"path\": \"/news\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 31}\n   {\"path\": \"/schedule\", \"status\": 503, \"reason\": \"database timeout\", \"level\": \"error\", \"request_id\": 30}\n   {\"path\": \"/old\", \"status\": 404, \"reason\": \"page missing\", \"level\": \"warn\", \"request_id\": 29}\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "diagnosis.json": "{\n  \"path\": \"?\",\n  \"status\": 0,\n  \"reason\": \"?\"\n}\n",
+      "incident.logql": "{job=\"portal\"} | json\n"
+    }
+  },
+  {
+    "log": "▶ Запуск · 15\n✓ Prometheus http://127.0.0.1:19098 · Grafana http://127.0.0.1:13008\n▶ 1 · sum(campus_requests_total)\n    итого → 70\n▶ 2 · node_memory_MemTotal_bytes\n   node_memory_MemTotal_bytes instance=node:9100, job=node → 8217059328\n   node_memory_MemTotal_bytes instance=node:9100, job=practice, role=demo → 8217059328\n▶ Loki · {job=\"portal\"} | json | level=\"info\"\n   За последние 30 с, до 40 событий · 21\n   {\"path\": \"/news\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 33}\n   {\"path\": \"/rooms\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 32}\n   {\"path\": \"/news\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 31}\n   {\"path\": \"/news\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 28}\n   {\"path\": \"/rooms\", \"status\": 200, \"reason\": \"ok\", \"level\": \"info\", \"request_id\": 27}\n▶ Графики http://127.0.0.1:13008/d/lab-15/campus\nДля зачёта нажми «Проверить» в редакторе своей работы.\n",
+    "files": {
+      "errors.logql": "{job=\"portal\"} | json | level=\"info\"\n",
+      "panels.json": "[\n  {\n    \"title\": \"Ответы\",\n    \"type\": \"timeseries\",\n    \"expr\": \"sum(campus_requests_total)\",\n    \"unit\": \"short\"\n  },\n  {\n    \"title\": \"Память\",\n    \"type\": \"timeseries\",\n    \"expr\": \"node_memory_MemTotal_bytes\",\n    \"unit\": \"short\"\n  }\n]\n"
+    }
+  }
+]

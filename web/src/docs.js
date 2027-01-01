@@ -1,3 +1,5 @@
+import {setupLessonPicker} from './lesson-picker.js'
+import {setupLessonView} from './lesson-view.js'
 import './docs.css'
 import {chapters,full,lessonPlan,sections,address} from './deck.js'
 import {slideExample} from './syntax.js'
@@ -22,7 +24,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
  const paced=()=>pages===lessonPlan
  const url=()=>paced()?'#'+(show?'class':'plan')+'/'+(pos+1):'#'+(show?'show':'docs')+'/'+address(entry())
  const practiceNumber=()=>entry().id==='home'?course.findIndex((_,i)=>!progress().includes(num(i+1)))+1:entry().lesson
- const guide=setupSyntax({esc,closeIcon:icon(X)})
+ const guide=setupSyntax({esc,icon,closeIcon:icon(X)})
  const visuals=setupVisuals({icon,esc,formatCode,progress})
  const focus=id=>$(id)?.focus({preventScroll:true})
  open.innerHTML=icon(Presentation,18)+'<span>Документация</span>'
@@ -43,7 +45,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   <button id="docShade" aria-label="Скрыть содержание"></button>
   <div class="d-work">
     <div class="d-top">
-     <div id="docTopic"></div>
+     <div class="d-context"><button id="docLessons" aria-haspopup="dialog" aria-controls="docPicker">${icon(ListTree,17)}Все уроки</button><div id="docTopic"></div></div>
      <div id="docSteps"></div>
     </div>
     <div id="docScroll">
@@ -52,6 +54,8 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     <div class="d-foot">
      ${button('docPractice',Code2,'К практике')}
      ${button('docSyntax',SquareTerminal,'Разбор синтаксиса')}
+     ${button('docOutput',SquareTerminal,'Запуск и вывод')}
+     ${button('docTheory',BookOpenText,'Теория')}
      ${button('docTerms',BookA,'Словарь')}
      ${button('docToggleNotes',NotebookPen,'Пояснение')}
      <div class="d-shortcuts"><kbd>←</kbd><kbd>→</kbd> Слайды <span id="docStepKeys"><kbd>↑</kbd><kbd>↓</kbd> Шаги</span> <kbd>A</kbd> Ответ <span id="docFullKeys"><kbd>F</kbd> Весь экран</span></div>
@@ -69,6 +73,18 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
    <div id="termList"></div>
   </dialog>`
 
+ $('lessonSlides').innerHTML=icon(Presentation,16)+'<span class="long">Презентация урока</span><span class="short">Слайды</span>'
+ $('lessonSlides').onclick=()=>{detour=null;openFull(num(current()),1,true,true)}
+ const picker=setupLessonPicker({root,icon,esc,course,num,choose:id=>{
+  if(paced())detour={pos,show}
+  openFull(id,1,show)
+ }})
+ $('docLessons').onclick=()=>picker.open(num(entry().lesson))
+ const viewer=setupLessonView({root,icon,esc,formatCode})
+ $('docOutput').onclick=()=>viewer.open(entry().lesson,'output')
+ $('docTheory').onclick=()=>viewer.open(entry().lesson,'theory')
+ $('docOutput').title='Файлы, Bash (B), запуск и вывод'
+ $('docTheory').title='Теория (T)'
  const normalize=text=>text.toLowerCase().replaceAll('ё','е')
  const dictionary=terms.map(([name,definition,keys])=>({
   keys:keys.map(normalize),text:normalize([name,definition,...keys].join(' ')),
@@ -134,7 +150,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
     return (lessonPlan[i-1]?.block!==page.block?`<h3>${part.title} · ${part.minutes} мин</h3>`:'')+
      `<button data-pos="${i}"><span>${num(i+1)}</span>${esc(page.title)}</button>`
    }).join(''):chapters.map(({title,id,section},i)=>(section?`<h3>${section}</h3>`:'')+
-    `<button data-topic="${id}"><span>${num(i+1)}</span>${esc(title)}</button>`).join('')
+    `<button data-topic="${id}"><span>${/^\d+$/.test(id)?id:icon(BookOpenText,15)}</span>${esc(title)}</button>`).join('')
   }
   for(const el of $('docTopics').querySelectorAll('button')){
    const active=paced()?+el.dataset.pos===pos:el.dataset.topic===item.id
@@ -142,7 +158,7 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   }
   const group=full.filter(p=>p.id===item.id)
   $('docTopic').innerHTML=paced()?`<span>Блок ${item.block+1} / ${sections.length}</span> ${esc(sections[item.block].title)}`:
-   `<span>Тема ${num(item.chapter+1)}</span> ${esc(chapter().title)}`
+   `<span>${/^\d+$/.test(item.id)?'Урок '+item.id:'Курс'}</span> ${esc(chapter().title)}`
   $('docSteps').innerHTML=paced()?`<span class="d-time">${icon(Clock3,16)} ${item.minute}–${item.minute+2} мин</span>
    <button id="docDeep">Вся тема ${icon(ArrowRight,15)}</button>`:
    group.map(page=>`<button data-step="${page.key}" aria-current="${page===item?'step':'false'}">${page.tab}</button>`).join('')
@@ -237,6 +253,8 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   $('docToggleNotes').setAttribute('aria-pressed',notes)
  }
  function display(list,i,present,push=false){
+  viewer.close()
+  picker.close()
   if(!list[i])return
   if(root.hidden){
    returnTo=document.activeElement
@@ -256,6 +274,8 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   display(pages,i,show)
  }
  function hide(){
+  viewer.close()
+  picker.close()
   if(root.hidden)return
   if(guide.dialog.open)guide.dialog.close()
   if($('docDictionary').open)$('docDictionary').close()
@@ -364,7 +384,10 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   if(notes)$('docNotes').scrollIntoView?.({block:'nearest'})
  }
  document.addEventListener('keydown',e=>{
+  if(viewer.key(e)||picker.key(e))return
   if(guide.dialog.open){
+   if(['ArrowDown','ArrowUp'].includes(e.key)){guide.move(e.key==='ArrowDown'?1:-1);e.preventDefault()}
+   if(e.code==='KeyS')guide.dialog.close()
    e.stopImmediatePropagation()
    return
   }
@@ -384,10 +407,17 @@ export function setupDocs({icon,esc,openLesson,current,progress,results}){
   }else if(key==='ArrowRight'||key==='PageDown'||(key===' '&&e.target.tagName!=='BUTTON'))jump(pos+1)
   else if(key==='ArrowLeft'||key==='PageUp')jump(pos-1)
   else if(key==='ArrowDown'||key==='ArrowUp'){
-   if(!visuals.move(key==='ArrowDown'?1:-1))return
+   const rows=[...root.querySelectorAll('.syntax-slide div:not([hidden])>dl>dt')]
+   if(rows.length){
+    const i=rows.indexOf(document.activeElement)
+    rows[Math.max(0,Math.min(rows.length-1,i+(key==='ArrowDown'?1:-1)))].focus()
+   }else if(!visuals.move(key==='ArrowDown'?1:-1))return
   }
   else if(key==='Home')jump(0)
   else if(key==='End')jump(pages.length-1)
+  else if(e.code==='KeyT')$('docTheory').click()
+  else if(e.code==='KeyB')viewer.open(entry().lesson,'bash')
+  else if(e.code==='KeyS')$('docSyntax').click()
   else if(e.code==='KeyF')screen()
   else if(e.code==='KeyG')$('docTerms').click()
   else if(e.code==='KeyA')toggleAnswer()
